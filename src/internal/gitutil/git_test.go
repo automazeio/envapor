@@ -66,3 +66,41 @@ func TestShowStagedBatch(t *testing.T) {
 		t.Fatal(".env.missing must be absent")
 	}
 }
+
+func TestPathListingsKeepNonASCIIPaths(t *testing.T) {
+	root := setupRepo(t)
+	// Git's default; set explicitly so a global core.quotePath=false cannot
+	// mask the quoting that the listings must not depend on.
+	if out, err := exec.Command("git", "config", "core.quotePath", "true").CombinedOutput(); err != nil {
+		t.Fatalf("git config: %v\n%s", err, out)
+	}
+	path := filepath.Join("services", "café", ".env")
+	if err := os.MkdirAll(filepath.Join(root, "services", "café"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, path), []byte("SECRET=1\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	managed, err := ManagedFiles(DefaultExclusions)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(managed) != 1 || managed[0] != path {
+		t.Fatalf("ManagedFiles() = %q, want [%q]", managed, path)
+	}
+
+	if out, err := exec.Command("git", "add", "--", path).CombinedOutput(); err != nil {
+		t.Fatalf("git add: %v\n%s", err, out)
+	}
+	staged, err := StagedFiles()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(staged) != 1 || staged[0] != path {
+		t.Fatalf("StagedFiles() = %q, want [%q]", staged, path)
+	}
+	if _, err := ShowStaged(staged[0]); err != nil {
+		t.Fatalf("ShowStaged(%q): %v", staged[0], err)
+	}
+}

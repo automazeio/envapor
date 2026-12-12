@@ -116,28 +116,30 @@ func ConfigUnset(key string) error {
 	return err
 }
 
-// TrackedFiles returns the repository-relative paths tracked by Git.
-func TrackedFiles() ([]string, error) {
-	out, err := run("ls-files")
+// runPaths runs a git command that lists paths with -z and returns them
+// verbatim. Without -z, Git quotes any path containing non-ASCII bytes, quotes,
+// backslashes or control characters (core.quotePath), which would no longer
+// match the real file name.
+func runPaths(args ...string) ([]string, error) {
+	out, err := runRaw(args...)
 	if err != nil {
 		return nil, err
 	}
-	if out == "" {
+	raw := strings.TrimSuffix(string(out), "\x00")
+	if raw == "" {
 		return nil, nil
 	}
-	return strings.Split(out, "\n"), nil
+	return strings.Split(raw, "\x00"), nil
+}
+
+// TrackedFiles returns the repository-relative paths tracked by Git.
+func TrackedFiles() ([]string, error) {
+	return runPaths("ls-files", "-z")
 }
 
 // StagedFiles returns the repository-relative paths staged for commit.
 func StagedFiles() ([]string, error) {
-	out, err := run("diff", "--cached", "--diff-filter=ACMR", "--name-only")
-	if err != nil {
-		return nil, err
-	}
-	if out == "" {
-		return nil, nil
-	}
-	return strings.Split(out, "\n"), nil
+	return runPaths("diff", "--cached", "--diff-filter=ACMR", "--name-only", "-z")
 }
 
 // ShowStaged returns the staged (index) content of a path.

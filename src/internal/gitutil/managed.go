@@ -26,7 +26,7 @@ func IsManagedName(path string, exclusions []string) bool {
 
 // ManagedFiles returns tracked and untracked (non-ignored) managed .env files.
 func ManagedFiles(exclusions []string) ([]string, error) {
-	out, err := run("ls-files", "--cached", "--others", "--exclude-standard")
+	out, err := runPaths("ls-files", "-z", "--cached", "--others", "--exclude-standard")
 	if err != nil {
 		return nil, err
 	}
@@ -36,20 +36,17 @@ func ManagedFiles(exclusions []string) ([]string, error) {
 // IgnoredManagedFiles returns managed .env files that Git is currently ignoring
 // (they would silently never be committed, which doctor should flag).
 func IgnoredManagedFiles(exclusions []string) ([]string, error) {
-	out, err := run("ls-files", "--others", "--ignored", "--exclude-standard")
+	out, err := runPaths("ls-files", "-z", "--others", "--ignored", "--exclude-standard")
 	if err != nil {
 		return nil, err
 	}
 	return filterManaged(out, exclusions), nil
 }
 
-func filterManaged(out string, exclusions []string) []string {
-	if out == "" {
-		return nil
-	}
+func filterManaged(paths []string, exclusions []string) []string {
 	seen := map[string]bool{}
 	var files []string
-	for _, p := range strings.Split(out, "\n") {
+	for _, p := range paths {
 		if p == "" || seen[p] {
 			continue
 		}

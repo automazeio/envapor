@@ -45,7 +45,7 @@ var hookPreCommitCmd = &cobra.Command{
 				continue
 			}
 			for _, v := range envfile.Verify(content) {
-				problems = append(problems, fmt.Sprintf("  %s: %s", f, v.Key))
+				problems = append(problems, describeViolation(fmt.Sprintf("  %s: %s", f, v.Key), v))
 			}
 		}
 		if len(readErrors) > 0 {
@@ -56,7 +56,7 @@ var hookPreCommitCmd = &cobra.Command{
 			return errors.New("pre-commit guard could not verify staged secrets")
 		}
 		if len(problems) > 0 {
-			fmt.Fprintln(os.Stderr, "envapor: refusing to commit plaintext secrets:")
+			fmt.Fprintln(os.Stderr, "envapor: refusing to commit unsafe .env content:")
 			for _, p := range problems {
 				fmt.Fprintln(os.Stderr, p)
 			}
@@ -70,4 +70,13 @@ var hookPreCommitCmd = &cobra.Command{
 func init() {
 	hookCmd.AddCommand(hookPreCommitCmd)
 	rootCmd.AddCommand(hookCmd)
+}
+
+// describeViolation appends the reason for violations other than plain
+// unencrypted values.
+func describeViolation(prefix string, v envfile.Violation) string {
+	if v.Reason == "" {
+		return prefix
+	}
+	return prefix + " – " + v.Reason
 }

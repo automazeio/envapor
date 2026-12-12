@@ -106,15 +106,30 @@ func splitValue(valpart string) (value, tail string) {
 		return "", ""
 	}
 	if q := valpart[0]; q == '"' || q == '\'' {
-		if end := closingQuote(valpart, q); end >= 0 {
+		end := closingQuote(valpart, q)
+		if end < 0 {
+			return valpart, "" // unterminated quote: encrypt everything
+		}
+		if isCommentTail(valpart[end+1:]) {
 			return valpart[:end+1], valpart[end+1:]
 		}
-		return valpart, "" // unterminated quote: encrypt everything
+		// Text after the closing quote that is not a comment is still part of
+		// the value in shell syntax ("abc"def is abcdef, 'it'\''s' is it's).
+		// Encrypt the whole remainder rather than guess where a comment starts,
+		// since a '#' may sit inside a later quoted part.
+		return valpart, ""
 	}
 	if idx := inlineCommentStart(valpart); idx >= 0 {
 		return valpart[:idx], valpart[idx:]
 	}
 	return valpart, ""
+}
+
+// isCommentTail reports whether the text after a closing quote is only
+// whitespace and, optionally, a comment.
+func isCommentTail(s string) bool {
+	t := strings.TrimLeft(s, " \t")
+	return t == "" || t[0] == '#'
 }
 
 // closingQuote returns the index of the matching closing quote, or -1 if none.

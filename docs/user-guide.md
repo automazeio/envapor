@@ -194,6 +194,8 @@ LOG_LEVEL=debug # PUBLIC - Safe to expose
 
 Everything after `PUBLIC` is treated as free-form documentation.
 
+A `PUBLIC` marker applies to plaintext only. If a line holds an encrypted `ENC[...]` value *and* a `PUBLIC` marker, Envapor leaves it encrypted, and the pre-commit guard and `envapor verify` report it. To make such a value public, replace the line with the plaintext value and the marker.
+
 **Envapor fails closed.** If a line is ambiguous or the marker is malformed, the value is **encrypted**. A value is left in plaintext only on an unambiguous `PUBLIC` match. When in doubt, Envapor protects the secret.
 
 ---

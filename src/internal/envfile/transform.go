@@ -57,6 +57,18 @@ type Violation struct {
 // combination the clean filter never produces.
 const ReasonEncryptedPublic = "encrypted value marked PUBLIC (remove the marker, or replace the value with its plaintext if it really is public)"
 
+// EncryptedPublic returns the lines that hold an ENC[...] value together with
+// a PUBLIC marker. Decrypt leaves these encrypted, so callers use this to warn.
+func EncryptedPublic(content []byte) []Violation {
+	var out []Violation
+	for _, v := range Verify(content) {
+		if v.Reason == ReasonEncryptedPublic {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
 // Verify returns the assignments that would leak plaintext if committed. It is
 // the check backing the pre-commit guard and does not require the key, since it
 // only inspects whether values are already encrypted or explicitly public.

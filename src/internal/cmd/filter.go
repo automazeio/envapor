@@ -26,6 +26,18 @@ func smudgeFallback(path string, cause error, content []byte) []byte {
 	return content
 }
 
+// warnEncryptedPublic tells the user about lines Decrypt left encrypted
+// because they carry a PUBLIC marker, so ciphertext in the working tree has
+// an explanation at checkout instead of only at the next commit.
+func warnEncryptedPublic(path string, content []byte) {
+	if path == "" {
+		path = "the file"
+	}
+	for _, v := range envfile.EncryptedPublic(content) {
+		fmt.Fprintf(os.Stderr, "envapor: warning: %s:%d %s left encrypted: %s\n", path, v.Line, v.Key, envfile.ReasonEncryptedPublic)
+	}
+}
+
 // cleanCmd is the Git clean filter: it reads a plaintext .env from stdin and
 // writes the encrypted form to stdout on the way into the object store.
 var cleanCmd = &cobra.Command{
@@ -78,6 +90,8 @@ var smudgeCmd = &cobra.Command{
 		out, err := envfile.Decrypt(in, key)
 		if err != nil {
 			out = smudgeFallback(path, err, in)
+		} else {
+			warnEncryptedPublic(path, in)
 		}
 		_, err = os.Stdout.Write(out)
 		return err

@@ -204,6 +204,9 @@ func TestEncryptedValueMarkedPublicIsNotDecrypted(t *testing.T) {
 	if len(v) != 1 || v[0].Key != "DB_PASSWORD" || v[0].Reason != ReasonEncryptedPublic {
 		t.Fatalf("Verify(tampered) = %+v, want one encrypted-PUBLIC violation", v)
 	}
+	if got := EncryptedPublic([]byte(tampered + "PLAIN=x\n")); len(got) != 1 || got[0].Line != 1 {
+		t.Fatalf("EncryptedPublic() = %+v, want line 1 only", got)
+	}
 }
 
 // In shell syntax text after a closing quote continues the value, so it must
@@ -214,6 +217,7 @@ func TestTextAfterClosingQuoteIsEncrypted(t *testing.T) {
 		"A=\"abc\"secret-tail\n",
 		"B='it'\\''s-a-secret'\n",
 		"C='a'\"b #secret\"\n",
+		"D=\"abc\"#secret\n",
 	} {
 		enc, err := Encrypt([]byte(in), k)
 		if err != nil {
@@ -233,8 +237,10 @@ func TestTextAfterClosingQuoteIsEncrypted(t *testing.T) {
 		}
 	}
 	// A comment after a quoted value is still a comment.
-	enc, _ := Encrypt([]byte("URL=\"https://x\" # PUBLIC\n"), k)
-	if string(enc) != "URL=\"https://x\" # PUBLIC\n" {
-		t.Fatalf("quoted PUBLIC value changed: %q", enc)
+	for _, in := range []string{"URL=\"https://x\" # PUBLIC\n", "URL='https://x'\t#PUBLIC\n"} {
+		enc, _ := Encrypt([]byte(in), k)
+		if string(enc) != in {
+			t.Fatalf("quoted PUBLIC value changed: %q", enc)
+		}
 	}
 }

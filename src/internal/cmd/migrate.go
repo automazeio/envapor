@@ -74,6 +74,11 @@ func runMigrate(oldArg, newArg string) (err error) {
 		if err != nil {
 			return err
 		}
+		// Decrypt leaves ENC+PUBLIC lines encrypted, so migrating would keep
+		// them under the old key with no way to read them once it is gone.
+		if bad := envfile.EncryptedPublic(content); len(bad) > 0 {
+			return fmt.Errorf("%s:%d %s: %s; fix this before migrating", path, bad[0].Line, bad[0].Key, envfile.ReasonEncryptedPublic)
+		}
 		plain, err := envfile.Decrypt(content, oldKey)
 		if err != nil {
 			return fmt.Errorf("%s: decrypt with old key: %w", path, err)

@@ -126,10 +126,12 @@ func splitValue(valpart string) (value, tail string) {
 }
 
 // isCommentTail reports whether the text after a closing quote is only
-// whitespace and, optionally, a comment.
+// whitespace and, optionally, a comment. As in shell syntax and for unquoted
+// values, '#' starts a comment only after whitespace: "abc"#def is the value
+// abc#def, not abc plus a comment.
 func isCommentTail(s string) bool {
 	t := strings.TrimLeft(s, " \t")
-	return t == "" || t[0] == '#'
+	return t == "" || (t[0] == '#' && len(t) < len(s))
 }
 
 // closingQuote returns the index of the matching closing quote, or -1 if none.

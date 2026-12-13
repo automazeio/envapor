@@ -7,7 +7,9 @@ Each release ships `checksums.txt` with the SHA-256 of every archive. Two signat
 
 ## Verifying a release
 
-Download the archive, `checksums.txt` and, if present, `checksums.txt.mldsa65.sig` from the release page.
+The install scripts do this for you. They embed the public key, download `checksums.txt.mldsa65.sig` when the release has one, and check it if an `openssl` 3.5 or newer is on your PATH. Without one they fall back to the SHA-256 checksum and say so. Set `ENVAPOR_REQUIRE_SIGNATURE=1` to make them refuse to install unless the signature is present and valid.
+
+To check by hand, download the archive, `checksums.txt` and, if present, `checksums.txt.mldsa65.sig` from the release page.
 
 Check the build provenance with the GitHub CLI:
 
@@ -54,9 +56,11 @@ Take the public key from the repository, never from the release itself: someone 
    Or with the script: `python3 .github/scripts/release_sign.py keygen release-mldsa65.key release-mldsa65.pub.pem`.
 
 2. Add the contents of `release-mldsa65.key` as the repository secret `RELEASE_MLDSA_KEY` (Settings → Secrets and variables → Actions).
-3. Commit `release-mldsa65.pub.pem` as `keys/release-mldsa65.pub.pem`. The release workflow checks each new signature against it before uploading.
+3. Commit `release-mldsa65.pub.pem` as `keys/release-mldsa65.pub.pem`, and paste the same key into `installers/install.sh` and `installers/install.ps1`. The release workflow checks each new signature against the committed key before uploading, and CI fails if the installers' copies differ.
 4. Store the private key offline (for example in a password manager) and delete the local copy.
 
 Until the secret exists, the release workflow skips the ML-DSA step with a notice and still publishes the attestations.
 
 To rotate the key, repeat these steps and keep the old public key in the repository history, so older releases stay verifiable.
+
+The current key's SHA-256 fingerprint (of the PEM file) is `357083acc8a2fbf65c2d85d246dec90676e48da0b4b623c931af29d1ef70b08d`. Check it with `sha256sum keys/release-mldsa65.pub.pem`.

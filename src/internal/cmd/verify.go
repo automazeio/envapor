@@ -36,6 +36,7 @@ var verifyCmd = &cobra.Command{
 		}
 		if len(files) == 0 {
 			fmt.Println("No managed .env files found.")
+			warnUnmanagedEnvFiles()
 			return nil
 		}
 
@@ -51,6 +52,9 @@ var verifyCmd = &cobra.Command{
 				continue
 			}
 			checked++
+			for _, v := range envfile.LegacyTokens(content) {
+				fmt.Fprintf(os.Stderr, "envapor: warning: %s:%d %s uses a v1 token, which is not bound to its variable name; run 'git add --renormalize %s' and commit to upgrade it\n", f, v.Line, v.Key, f)
+			}
 			for _, v := range envfile.Verify(content) {
 				plaintext = plaintext || v.Reason == ""
 				problems = append(problems, describeViolation(fmt.Sprintf("  %s:%d %s", f, v.Line, v.Key), v))
@@ -72,9 +76,23 @@ var verifyCmd = &cobra.Command{
 		for _, f := range skipped {
 			fmt.Fprintf(os.Stderr, "envapor: skipped %s (not tracked in git)\n", f)
 		}
+		warnUnmanagedEnvFiles()
 		fmt.Printf("verified %d file(s): no plaintext secrets\n", checked)
 		return nil
 	},
+}
+
+// warnUnmanagedEnvFiles points out env-like files that verify does not check
+// because Envapor never encrypts them. It warns only and never fails, so
+// existing setups keep passing.
+func warnUnmanagedEnvFiles() {
+	other, err := gitutil.UnmanagedEnvFiles(gitutil.DefaultExclusions)
+	if err != nil {
+		return
+	}
+	for _, f := range other {
+		fmt.Fprintf(os.Stderr, "envapor: warning: %s%s\n", f, unmanagedHint)
+	}
 }
 
 func init() {

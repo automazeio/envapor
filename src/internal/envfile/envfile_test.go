@@ -244,3 +244,13 @@ func TestTextAfterClosingQuoteIsEncrypted(t *testing.T) {
 		}
 	}
 }
+
+func TestLegacyTokens(t *testing.T) {
+	k := mustKey(t)
+	v1, _ := k.Encrypt([]byte("old"))
+	v2, _ := k.EncryptContext([]byte("new"), "B")
+	got := LegacyTokens([]byte("A=" + v1 + "\nB=" + v2 + "\nC=plain\n"))
+	if len(got) != 1 || got[0].Key != "A" || got[0].Line != 1 {
+		t.Fatalf("LegacyTokens() = %+v, want only A on line 1", got)
+	}
+}

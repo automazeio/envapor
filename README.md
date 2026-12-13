@@ -96,7 +96,7 @@ git clone https://github.com/automazeio/envapor
 cd envapor/src && go install .
 ```
 
-Verify with `envapor --version`.
+Verify with `envapor --version`. Releases carry build provenance attestations and a post-quantum (ML-DSA-65) signature over `checksums.txt`; see [Release signing](docs/release-signing.md) to check them.
 
 ## Quick start
 
@@ -160,6 +160,9 @@ Read this before adopting Envapor. It makes explicit trade-offs.
 
 - **Trust model.** The master key is symmetric and shared. Every key holder can decrypt everything. Envapor is for **trusted teams sharing a repo**, not fine-grained or per-secret access control.
 - **Deterministic encryption leaks equality.** The same value under the same key and variable name always yields the same ciphertext. Anyone with read access to the encrypted repo (no key needed) can tell whether a value is unchanged across commits or whether the same variable holds the same value in two files. This is the deliberate cost of clean diffs and merges. If value-equality leakage is unacceptable for you, Envapor is the wrong tool.
+- **Ciphertext length matches value length.** A token is always 28 bytes longer than its value before base64, so readers of the repo can see how long each secret is. Short or guessable values (`true`, a 4-digit PIN) gain little from encryption; keep those out of `.env` or treat them as known.
+- **Write access without the key is still powerful.** Someone who can push but has no key cannot read secrets, but can edit encrypted lines. Envapor refuses the known tricks (encrypted values marked `PUBLIC`, tokens moved between variables), and CI should run `envapor verify` so such edits fail review. Review changes to `.env` files like code.
+- **Quote values that contain ` #`.** As in shells and dotenv libraries, `KEY=abc #def` means the value `abc` plus a comment, so `#def` is stored as a plaintext comment. Write `KEY="abc #def"` to keep it in the value.
 - **Keys never touch the repo.** They live under `~/.config/envapor/keys/` and repo→key mappings are stored locally. Distribute keys over a secure channel (e.g., a password manager), and never commit them.
 - **Key rotation ≠ secret rotation.** `envapor migrate` re-encrypts the working tree and future commits under a new key. It does **not** rewrite history: past commits stay encrypted under the old key, so anyone holding the old key and an old clone can still read that history. After a compromise, you must also **rotate the affected secrets at their source** (DB passwords, API keys). Envapor changes the lock; it can't recall copies that have already been distributed.
 - **Offboarding is on you.** When someone leaves, rotate the affected secrets and re-issue the key. Envapor doesn't manage this.
@@ -184,6 +187,8 @@ To guard against plaintext secrets slipping into Git without needing the key, ad
 ```yaml
 - run: envapor verify
 ```
+
+Make this job a **required status check** for your default branch. The pre-commit guard only runs in clones where `envapor init` was run, so a clone without Envapor set up can commit plaintext; CI is the safety net that does not depend on every machine being configured. `verify` also warns about files such as `prod.env` or `.envrc` that Envapor does not encrypt.
 
 ## Agent skill
 

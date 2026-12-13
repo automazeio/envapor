@@ -105,3 +105,33 @@ func TestPathListingsKeepNonASCIIPaths(t *testing.T) {
 		t.Fatalf("ShowStaged(%q): %v", staged[0], err)
 	}
 }
+
+func TestUnmanagedEnvFiles(t *testing.T) {
+	root := setupRepo(t)
+	for _, name := range []string{
+		".env", ".env.prod", ".env.example", // managed or excluded
+		"prod.env", ".env-staging", ".env_local", ".envrc", "config/secrets.env", // flagged
+		"example.env", ".env-template", "README.md", "environment.go", // ignored
+	} {
+		p := filepath.Join(root, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte("A=b\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := UnmanagedEnvFiles(DefaultExclusions)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]bool{"prod.env": true, ".env-staging": true, ".env_local": true, ".envrc": true, "config/secrets.env": true}
+	if len(got) != len(want) {
+		t.Fatalf("UnmanagedEnvFiles() = %q, want %d files", got, len(want))
+	}
+	for _, f := range got {
+		if !want[f] {
+			t.Fatalf("UnmanagedEnvFiles() flagged %q; got %q", f, got)
+		}
+	}
+}

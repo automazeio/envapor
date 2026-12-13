@@ -45,3 +45,37 @@ jobs:
 
       - name: Test
         run: go test -race ./...
+
+  verify-env:
+    name: Verify .env encryption
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: src/go.mod
+          cache-dependency-path: src/go.sum
+
+      - name: Build envapor
+        run: go build -o "$RUNNER_TEMP/envapor" .
+
+      # Checks what Git stores for every managed .env file: no key needed.
+      # Fails on plaintext secrets and on encrypted values marked PUBLIC.
+      - name: envapor verify
+        working-directory: .
+        run: '"$RUNNER_TEMP/envapor" verify'
+
+      # The installers embed the release signing key so it cannot be swapped
+      # together with the release files; make sure they match the repo copy.
+      - name: Installer signing keys match keys/
+        working-directory: .
+        run: |
+          python3 - <<'PY'
+          import sys
+          key = open("keys/release-mldsa65.pub.pem").read().strip()
+          bad = [f for f in ("installers/install.sh", "installers/install.ps1") if key not in open(f).read()]
+          if bad:
+              sys.exit("signing key differs from keys/release-mldsa65.pub.pem in: " + ", ".join(bad))
+          print("installer signing keys match")
+          PY

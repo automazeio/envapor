@@ -52,6 +52,9 @@ var verifyCmd = &cobra.Command{
 				continue
 			}
 			checked++
+			for _, v := range envfile.LegacyTokens(content) {
+				fmt.Fprintf(os.Stderr, "envapor: warning: %s:%d %s uses a v1 token, which is not bound to its variable name; run 'git add --renormalize %s' and commit to upgrade it\n", f, v.Line, v.Key, f)
+			}
 			for _, v := range envfile.Verify(content) {
 				plaintext = plaintext || v.Reason == ""
 				problems = append(problems, describeViolation(fmt.Sprintf("  %s:%d %s", f, v.Line, v.Key), v))

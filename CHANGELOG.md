@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `envapor doctor` and `envapor verify` warn about env-like files Envapor does not encrypt, such as `prod.env`, `.env-staging`, `.env_local` and `.envrc`. This is a warning only and does not change the exit code.
 - Releases include build provenance attestations, and an ML-DSA-65 signature over `checksums.txt` once the signing key is configured. See `docs/release-signing.md`.
 - CI runs `envapor verify` on every push and pull request.
+- `envapor verify` warns about legacy `v1` tokens, which are not bound to their variable name, and says how to upgrade them.
 
 ### Removed
 

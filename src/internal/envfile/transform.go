@@ -69,6 +69,21 @@ func EncryptedPublic(content []byte) []Violation {
 	return out
 }
 
+// LegacyTokens returns assignments still holding v1 tokens. v1 tokens are not
+// bound to their variable name, so someone with write access could move one
+// to another variable and it would still decrypt. Re-cleaning the file
+// (git add --renormalize) re-encrypts them as v2.
+func LegacyTokens(content []byte) []Violation {
+	var out []Violation
+	for _, core := range splitLines(content) {
+		l := parseLine(core.text)
+		if l.assignment && strings.HasPrefix(l.value, "ENC["+crypto.Version+":") && crypto.IsEncrypted(l.value) {
+			out = append(out, Violation{Line: core.line, Key: l.key})
+		}
+	}
+	return out
+}
+
 // Verify returns the assignments that would leak plaintext if committed. It is
 // the check backing the pre-commit guard and does not require the key, since it
 // only inspects whether values are already encrypted or explicitly public.

@@ -7,11 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-13
+
+### Changed
+
+- The pre-commit guard and `envapor verify` now report "unsafe .env content" and give a reason for each problem. They mention plaintext and the clean filter only when a value really is plaintext.
+- Checkout and `envapor decrypt` warn about `ENC[...]` values marked `PUBLIC`, and `envapor migrate` refuses to run while a file contains one.
+
 ### Fixed
 
 - `PUBLIC` markers now apply to plaintext values only. An `ENC[...]` value with a `PUBLIC` marker stays encrypted and is reported by the pre-commit guard and `envapor verify`.
 - `.env` files in directories with non-ASCII names are now listed correctly by the pre-commit guard, `verify` and other commands.
-- Text after a closing quote that is not a comment (for example `KEY="abc"def`) is now treated as part of the value.
+- Text after a closing quote that is not a comment (for example `KEY="abc"def` or `KEY="abc"#def`) is now treated as part of the value.
+- A Windows-only test failure in the non-ASCII path test.
 
 ## [0.1.0] - 2026-07-15
 
@@ -28,5 +36,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `.env` files and exits non-zero if any non-`PUBLIC` value is still plaintext,
   for use in CI and pre-push hooks.
 
-[Unreleased]: https://github.com/automazeio/envapor/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/automazeio/envapor/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/automazeio/envapor/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/automazeio/envapor/releases/tag/v0.1.0

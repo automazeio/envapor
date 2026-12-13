@@ -28,9 +28,12 @@ func Encrypt(content []byte, k *crypto.Key) ([]byte, error) {
 // Decrypt rewrites content so every ENC[...] value is restored to plaintext.
 // Values that are not encrypted are left untouched, making the operation
 // idempotent.
+//
+// An encrypted value on a PUBLIC line is left as is: PUBLIC applies to
+// plaintext values only, and Verify reports the combination.
 func Decrypt(content []byte, k *crypto.Key) ([]byte, error) {
 	return transform(content, false, func(l *line) error {
-		if !crypto.IsEncrypted(l.value) {
+		if !crypto.IsEncrypted(l.value) || l.public {
 			return nil
 		}
 		plaintext, err := k.DecryptContext(l.value, l.key)
@@ -42,10 +45,28 @@ func Decrypt(content []byte, k *crypto.Key) ([]byte, error) {
 	})
 }
 
-// Violation describes a non-public assignment whose value is still plaintext.
+// Violation describes an assignment that is unsafe to commit: a non-public
+// value that is still plaintext, or an encrypted value marked PUBLIC.
 type Violation struct {
-	Line int
-	Key  string
+	Line   int
+	Key    string
+	Reason string
+}
+
+// ReasonEncryptedPublic marks an ENC[...] value carrying a PUBLIC marker, a
+// combination the clean filter never produces.
+const ReasonEncryptedPublic = "encrypted value marked PUBLIC (remove the marker, or replace the value with its plaintext if it really is public)"
+
+// EncryptedPublic returns the lines that hold an ENC[...] value together with
+// a PUBLIC marker. Decrypt leaves these encrypted, so callers use this to warn.
+func EncryptedPublic(content []byte) []Violation {
+	var out []Violation
+	for _, v := range Verify(content) {
+		if v.Reason == ReasonEncryptedPublic {
+			out = append(out, v)
+		}
+	}
+	return out
 }
 
 // Verify returns the assignments that would leak plaintext if committed. It is
@@ -62,6 +83,9 @@ func Verify(content []byte) []Violation {
 			continue
 		}
 		if l.public {
+			if crypto.IsEncrypted(l.value) {
+				out = append(out, Violation{Line: core.line, Key: l.key, Reason: ReasonEncryptedPublic})
+			}
 			continue
 		}
 		if !crypto.IsEncrypted(l.value) {

@@ -35,6 +35,7 @@ var hookPreCommitCmd = &cobra.Command{
 		}
 		var problems []string
 		var readErrors []string
+		plaintext := false
 		for _, f := range staged {
 			if !gitutil.IsManagedName(f, gitutil.DefaultExclusions) {
 				continue
@@ -45,7 +46,8 @@ var hookPreCommitCmd = &cobra.Command{
 				continue
 			}
 			for _, v := range envfile.Verify(content) {
-				problems = append(problems, fmt.Sprintf("  %s: %s", f, v.Key))
+				plaintext = plaintext || v.Reason == ""
+				problems = append(problems, describeViolation(fmt.Sprintf("  %s: %s", f, v.Key), v))
 			}
 		}
 		if len(readErrors) > 0 {
@@ -56,12 +58,15 @@ var hookPreCommitCmd = &cobra.Command{
 			return errors.New("pre-commit guard could not verify staged secrets")
 		}
 		if len(problems) > 0 {
-			fmt.Fprintln(os.Stderr, "envapor: refusing to commit plaintext secrets:")
+			fmt.Fprintln(os.Stderr, "envapor: refusing to commit unsafe .env content:")
 			for _, p := range problems {
 				fmt.Fprintln(os.Stderr, p)
 			}
-			fmt.Fprintln(os.Stderr, "\nThe clean filter may not be installed. Run 'envapor doctor' to diagnose.")
-			return errors.New("pre-commit guard blocked plaintext secrets")
+			if plaintext {
+				fmt.Fprintln(os.Stderr, "\nThe clean filter may not be installed. Run 'envapor doctor' to diagnose.")
+				return errors.New("pre-commit guard blocked plaintext secrets")
+			}
+			return errors.New("pre-commit guard blocked unsafe .env content")
 		}
 		return nil
 	},
@@ -70,4 +75,13 @@ var hookPreCommitCmd = &cobra.Command{
 func init() {
 	hookCmd.AddCommand(hookPreCommitCmd)
 	rootCmd.AddCommand(hookCmd)
+}
+
+// describeViolation appends the reason for violations other than plain
+// unencrypted values.
+func describeViolation(prefix string, v envfile.Violation) string {
+	if v.Reason == "" {
+		return prefix
+	}
+	return prefix + " – " + v.Reason
 }

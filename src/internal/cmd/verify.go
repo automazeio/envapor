@@ -41,6 +41,7 @@ var verifyCmd = &cobra.Command{
 
 		var problems []string
 		var skipped []string
+		plaintext := false
 		checked := 0
 		for _, f := range files {
 			content, err := gitutil.ShowStaged(f)
@@ -51,17 +52,21 @@ var verifyCmd = &cobra.Command{
 			}
 			checked++
 			for _, v := range envfile.Verify(content) {
-				problems = append(problems, fmt.Sprintf("  %s:%d %s", f, v.Line, v.Key))
+				plaintext = plaintext || v.Reason == ""
+				problems = append(problems, describeViolation(fmt.Sprintf("  %s:%d %s", f, v.Line, v.Key), v))
 			}
 		}
 
 		if len(problems) > 0 {
-			fmt.Fprintln(os.Stderr, "envapor: plaintext secrets found in git-stored .env files:")
+			fmt.Fprintln(os.Stderr, "envapor: unsafe content found in git-stored .env files:")
 			for _, p := range problems {
 				fmt.Fprintln(os.Stderr, p)
 			}
-			fmt.Fprintln(os.Stderr, "\nThe clean filter may not have run when these were committed. Run 'envapor doctor'.")
-			return errors.New("verification failed: plaintext secrets present")
+			if plaintext {
+				fmt.Fprintln(os.Stderr, "\nThe clean filter may not have run when these were committed. Run 'envapor doctor'.")
+				return errors.New("verification failed: plaintext secrets present")
+			}
+			return errors.New("verification failed: unsafe .env content present")
 		}
 
 		for _, f := range skipped {

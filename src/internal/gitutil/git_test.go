@@ -74,11 +74,12 @@ func TestPathListingsKeepNonASCIIPaths(t *testing.T) {
 	if out, err := exec.Command("git", "config", "core.quotePath", "true").CombinedOutput(); err != nil {
 		t.Fatalf("git config: %v\n%s", err, out)
 	}
-	path := filepath.Join("services", "café", ".env")
+	// Git reports paths with forward slashes on every OS, including Windows.
+	path := "services/café/.env"
 	if err := os.MkdirAll(filepath.Join(root, "services", "café"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(root, path), []byte("SECRET=1\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(root, filepath.FromSlash(path)), []byte("SECRET=1\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 

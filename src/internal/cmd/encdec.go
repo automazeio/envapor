@@ -25,7 +25,11 @@ var decryptCmd = &cobra.Command{
 	Short: "Decrypt managed .env files in place",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return transformFiles(args, func(content []byte, k *crypto.Key) ([]byte, error) {
-			return envfile.Decrypt(content, k)
+			out, err := envfile.Decrypt(content, k)
+			if err == nil {
+				warnEncryptedPublic("", content)
+			}
+			return out, err
 		})
 	},
 }

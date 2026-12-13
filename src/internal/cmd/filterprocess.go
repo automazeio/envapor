@@ -84,6 +84,8 @@ func runFilterProcess(stdin io.Reader, stdout io.Writer) error {
 				result = smudgeFallback(pathname, keyErr, content)
 			} else if result, err = envfile.Decrypt(content, key); err != nil {
 				result, err = smudgeFallback(pathname, err, content), nil
+			} else {
+				warnEncryptedPublic(pathname, content)
 			}
 		default:
 			err = fmt.Errorf("unsupported filter command %q", command)

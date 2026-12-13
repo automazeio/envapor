@@ -174,3 +174,73 @@ func TestUnparseableContentFailsClosed(t *testing.T) {
 		t.Fatalf("Verify() = %+v, want unparseable violation", got)
 	}
 }
+
+// PUBLIC applies to plaintext only: an encrypted value with the marker stays
+// encrypted and fails verification.
+func TestEncryptedValueMarkedPublicIsNotDecrypted(t *testing.T) {
+	k := mustKey(t)
+	enc, err := Encrypt([]byte("DB_PASSWORD=hunter2\n"), k)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tampered := strings.TrimSuffix(string(enc), "\n") + " # PUBLIC\n"
+
+	dec, err := Decrypt([]byte(tampered), k)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(dec), "hunter2") {
+		t.Fatalf("PUBLIC-marked token was decrypted: %q", dec)
+	}
+	recommitted, err := Encrypt(dec, k)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(recommitted), "hunter2") {
+		t.Fatalf("secret reached the clean output: %q", recommitted)
+	}
+
+	v := Verify([]byte(tampered))
+	if len(v) != 1 || v[0].Key != "DB_PASSWORD" || v[0].Reason != ReasonEncryptedPublic {
+		t.Fatalf("Verify(tampered) = %+v, want one encrypted-PUBLIC violation", v)
+	}
+	if got := EncryptedPublic([]byte(tampered + "PLAIN=x\n")); len(got) != 1 || got[0].Line != 1 {
+		t.Fatalf("EncryptedPublic() = %+v, want line 1 only", got)
+	}
+}
+
+// In shell syntax text after a closing quote continues the value, so it must
+// be encrypted rather than left behind as a plaintext "tail".
+func TestTextAfterClosingQuoteIsEncrypted(t *testing.T) {
+	k := mustKey(t)
+	for _, in := range []string{
+		"A=\"abc\"secret-tail\n",
+		"B='it'\\''s-a-secret'\n",
+		"C='a'\"b #secret\"\n",
+		"D=\"abc\"#secret\n",
+	} {
+		enc, err := Encrypt([]byte(in), k)
+		if err != nil {
+			t.Fatalf("Encrypt(%q): %v", in, err)
+		}
+		for _, leak := range []string{"secret", "tail"} {
+			if strings.Contains(string(enc), leak) {
+				t.Fatalf("Encrypt(%q) leaked %q: %q", in, leak, enc)
+			}
+		}
+		if v := Verify(enc); len(v) != 0 {
+			t.Fatalf("Verify(Encrypt(%q)) = %+v", in, v)
+		}
+		dec, err := Decrypt(enc, k)
+		if err != nil || string(dec) != in {
+			t.Fatalf("round trip of %q = %q, %v", in, dec, err)
+		}
+	}
+	// A comment after a quoted value is still a comment.
+	for _, in := range []string{"URL=\"https://x\" # PUBLIC\n", "URL='https://x'\t#PUBLIC\n"} {
+		enc, _ := Encrypt([]byte(in), k)
+		if string(enc) != in {
+			t.Fatalf("quoted PUBLIC value changed: %q", enc)
+		}
+	}
+}

@@ -7,6 +7,9 @@ on:
 
 permissions:
   contents: write
+  # Build provenance attestations (Sigstore) for the release artifacts.
+  id-token: write
+  attestations: write
 
 jobs:
   goreleaser:
@@ -28,4 +31,39 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+
+      # Lets users check where a binary was built:
+      #   gh attestation verify <file> --repo automazeio/envapor
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/checksums.txt
+
+      # Post-quantum signature (ML-DSA-65) over checksums.txt. Skipped until
+      # the RELEASE_MLDSA_KEY secret exists; see docs/release-signing.md.
+      - name: Sign checksums with ML-DSA-65
+        env:
+          RELEASE_MLDSA_KEY: ${{ secrets.RELEASE_MLDSA_KEY }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${RELEASE_MLDSA_KEY}" ]; then
+            echo "::notice::RELEASE_MLDSA_KEY is not set; skipping the ML-DSA signature"
+            exit 0
+          fi
+          python3 -m venv "$RUNNER_TEMP/sign"
+          "$RUNNER_TEMP/sign/bin/pip" install --quiet --require-hashes \
+            -r .github/scripts/requirements-release-sign.txt
+          "$RUNNER_TEMP/sign/bin/python" -I .github/scripts/release_sign.py \
+            sign dist/checksums.txt dist/checksums.txt.mldsa65.sig
+          pub=keys/release-mldsa65.pub.pem
+          if [ -f "$pub" ]; then
+            "$RUNNER_TEMP/sign/bin/python" -I .github/scripts/release_sign.py \
+              verify "$pub" dist/checksums.txt dist/checksums.txt.mldsa65.sig
+          else
+            echo "::warning::$pub is not committed yet; signature not checked against it"
+          fi
+          gh release upload "$GITHUB_REF_NAME" dist/checksums.txt.mldsa65.sig

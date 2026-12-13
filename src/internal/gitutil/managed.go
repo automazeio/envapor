@@ -57,3 +57,37 @@ func filterManaged(paths []string, exclusions []string) []string {
 	}
 	return files
 }
+
+// UnmanagedEnvFiles returns tracked and untracked files whose names suggest
+// they hold environment secrets but that Envapor does not encrypt, such as
+// "prod.env", ".env-staging" or ".envrc". Names that look like placeholders
+// (containing "example", "sample" or "template") are skipped.
+func UnmanagedEnvFiles(exclusions []string) ([]string, error) {
+	paths, err := runPaths("ls-files", "-z", "--cached", "--others", "--exclude-standard")
+	if err != nil {
+		return nil, err
+	}
+	seen := map[string]bool{}
+	var files []string
+	for _, p := range paths {
+		if seen[p] || IsManagedName(p, exclusions) || !looksLikeEnvFile(p) {
+			continue
+		}
+		seen[p] = true
+		files = append(files, p)
+	}
+	return files, nil
+}
+
+func looksLikeEnvFile(path string) bool {
+	base := strings.ToLower(filepath.Base(path))
+	for _, placeholder := range []string{"example", "sample", "template"} {
+		if strings.Contains(base, placeholder) {
+			return false
+		}
+	}
+	return base == ".envrc" ||
+		strings.HasPrefix(base, ".env-") ||
+		strings.HasPrefix(base, ".env_") ||
+		(strings.HasSuffix(base, ".env") && base != ".env")
+}

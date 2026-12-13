@@ -96,7 +96,7 @@ git clone https://github.com/automazeio/envapor
 cd envapor/src && go install .
 ```
 
-Verify with `envapor --version`.
+Verify with `envapor --version`. Releases carry build provenance attestations and a post-quantum (ML-DSA-65) signature over `checksums.txt`; see [Release signing](docs/release-signing.md) to check them.
 
 ## Quick start
 
@@ -184,6 +184,8 @@ To guard against plaintext secrets slipping into Git without needing the key, ad
 ```yaml
 - run: envapor verify
 ```
+
+Make this job a **required status check** for your default branch. The pre-commit guard only runs in clones where `envapor init` was run, so a clone without Envapor set up can commit plaintext; CI is the safety net that does not depend on every machine being configured. `verify` also warns about files such as `prod.env` or `.envrc` that Envapor does not encrypt.
 
 ## Agent skill
 

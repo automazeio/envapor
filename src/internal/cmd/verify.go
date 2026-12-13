@@ -36,6 +36,7 @@ var verifyCmd = &cobra.Command{
 		}
 		if len(files) == 0 {
 			fmt.Println("No managed .env files found.")
+			warnUnmanagedEnvFiles()
 			return nil
 		}
 
@@ -72,9 +73,23 @@ var verifyCmd = &cobra.Command{
 		for _, f := range skipped {
 			fmt.Fprintf(os.Stderr, "envapor: skipped %s (not tracked in git)\n", f)
 		}
+		warnUnmanagedEnvFiles()
 		fmt.Printf("verified %d file(s): no plaintext secrets\n", checked)
 		return nil
 	},
+}
+
+// warnUnmanagedEnvFiles points out env-like files that verify does not check
+// because Envapor never encrypts them. It warns only and never fails, so
+// existing setups keep passing.
+func warnUnmanagedEnvFiles() {
+	other, err := gitutil.UnmanagedEnvFiles(gitutil.DefaultExclusions)
+	if err != nil {
+		return
+	}
+	for _, f := range other {
+		fmt.Fprintf(os.Stderr, "envapor: warning: %s%s\n", f, unmanagedHint)
+	}
 }
 
 func init() {

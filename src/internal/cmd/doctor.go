@@ -53,6 +53,9 @@ var doctorCmd = &cobra.Command{
 	},
 }
 
+// unmanagedHint explains what to do about env-like files Envapor ignores.
+const unmanagedHint = " (not encrypted by envapor; rename it to .env or .env.<name> if it holds secrets)"
+
 func runChecks() []checkResult {
 	var out []checkResult
 
@@ -106,6 +109,9 @@ func runChecks() []checkResult {
 	}
 	if ignored, _ := gitutil.IgnoredManagedFiles(gitutil.DefaultExclusions); len(ignored) > 0 {
 		out = append(out, checkResult{"ignored files", statusWarn, strings.Join(ignored, ", ") + " (remove from .gitignore)"})
+	}
+	if other, _ := gitutil.UnmanagedEnvFiles(gitutil.DefaultExclusions); len(other) > 0 {
+		out = append(out, checkResult{"unencrypted env files", statusWarn, strings.Join(other, ", ") + unmanagedHint})
 	}
 
 	token, err := key.Encrypt([]byte("envapor-doctor"))

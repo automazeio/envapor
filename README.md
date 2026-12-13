@@ -82,10 +82,7 @@ Variable **names stay readable**, so the committed `.env` is its own manifest. N
 ## Install
 
 ```bash
-# macOS (Homebrew)
-brew install automazeio/tap/envapor
-
-# Linux
+# macOS and Linux
 curl -fsSL https://raw.githubusercontent.com/automazeio/envapor/main/installers/install.sh | sh
 
 # Windows (PowerShell)
@@ -146,7 +143,7 @@ Parsing **fails closed**: a value is left in plaintext *only* on an unambiguous 
 | `envapor encrypt` / `decrypt` | Manually transform managed files (rarely needed) |
 | `envapor install-git-shim` | Enable `git envapor …` as a Git subcommand |
 
-The installers enable `git envapor <command>` automatically; with Homebrew or `go install`, run `envapor install-git-shim` once to add the shim next to the binary.
+The installers enable `git envapor <command>` automatically; after `go install`, run `envapor install-git-shim` once to add the shim next to the binary.
 
 ## How it works
 

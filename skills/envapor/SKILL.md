@@ -19,9 +19,7 @@ guard blocks any plaintext secret from reaching Git.
 ## Install (when missing)
 
 ```bash
-# macOS
-brew install automazeio/tap/envapor
-# Linux
+# macOS and Linux
 curl -fsSL https://raw.githubusercontent.com/automazeio/envapor/main/installers/install.sh | sh
 # Windows (PowerShell)
 irm https://raw.githubusercontent.com/automazeio/envapor/main/installers/install.ps1 | iex

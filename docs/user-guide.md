@@ -59,13 +59,7 @@ Each token is also **bound to its variable name**. Copying an `ENC[...]` value f
 
 Envapor is a single, self-contained binary with no runtime dependencies, available for macOS, Linux, and Windows. Pick the method for your platform.
 
-### macOS — Homebrew
-
-```bash
-brew install automazeio/tap/envapor
-```
-
-### Linux — install script
+### macOS and Linux — install script
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/automazeio/envapor/main/installers/install.sh | sh
@@ -313,7 +307,7 @@ Manually decrypts managed files (rarely needed; the filter does this automatical
 Installs a `git-envapor` executable next to the envapor binary so Git resolves
 `git envapor <command>` (for example `git envapor status`) to envapor. On Unix
 it is a symlink; on Windows, a copy. The install scripts and the GitHub Action
-do this automatically; run it yourself after a Homebrew or `go install` setup.
+do this automatically; run it yourself after a `go install` setup.
 Use `--dir` to choose another directory on your `PATH`, or `--force` to replace
 an existing `git-envapor` file.
 

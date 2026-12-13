@@ -1,5 +1,5 @@
 #!/bin/sh
-# Envapor installer for Linux (and macOS as a fallback to Homebrew).
+# Envapor installer for macOS and Linux.
 #
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/automazeio/envapor/main/installers/install.sh | sh

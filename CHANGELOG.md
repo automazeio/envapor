@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The docs no longer list a Homebrew install. No tap is published; use the install script on macOS.
+
 ## [0.3.1] - 2026-12-13
 
 ### Fixed

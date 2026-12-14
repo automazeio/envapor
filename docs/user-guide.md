@@ -360,10 +360,10 @@ The checkout decrypts `.env` in place, and your application loads it as usual.
 
 ## CI/CD
 
-Envapor ships with a first-party GitHub Action that installs the tool, imports the key, configures the Git filters, installs the guard hook, and decrypts the repository. Pass the key **contents** through the action's required `key` input; the action runs `envapor init` for you, so no separate init step is needed:
+Envapor ships with a first-party GitHub Action, bundled in the Envapor repository under `.github/actions/setup-envapor`. It installs the tool, imports the key, configures the Git filters, installs the guard hook, and decrypts the repository. Pass the key **contents** through the action's required `key` input; the action runs `envapor init` for you, so no separate init step is needed:
 
 ```yaml
-- uses: automazeio/setup-envapor@v1
+- uses: automazeio/envapor/.github/actions/setup-envapor@v0.3.1
   with:
     key: ${{ secrets.ENVAPOR_KEY }}
 - run: go test ./...
@@ -375,6 +375,8 @@ The action accepts two optional inputs:
 
 - `version` — the Envapor release to install (a tag like `v1.2.3`, or `latest`; defaults to `latest`).
 - `key-name` — the name the imported key is stored under (defaults to `ci`).
+
+The action receives your key, so pin it to a release tag (as above) or to a full commit SHA, rather than a branch. The `@` ref picks the action's own code; `version` picks the Envapor binary it installs. Set both if you want fully repeatable builds.
 
 To fail the build if any plaintext secret was ever committed, add a `verify` step. It needs neither the key nor the filters, so it works even as a lightweight standalone check:
 

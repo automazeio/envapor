@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The README, user guide and agent skill pointed CI users to `automazeio/setup-envapor@v1`, which does not exist. They now use the action bundled in this repo: `automazeio/envapor/.github/actions/setup-envapor@v0.3.1`.
+
 ## [0.3.1] - 2026-12-13
 
 ### Fixed

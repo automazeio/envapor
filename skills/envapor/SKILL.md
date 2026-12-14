@@ -58,7 +58,7 @@ Mark non-secret values to keep them readable in Git: `APP_ENV=production # PUBLI
 ## CI
 
 ```yaml
-- uses: automazeio/setup-envapor@v1
+- uses: automazeio/envapor/.github/actions/setup-envapor@v0.3.1
   with:
     key: ${{ secrets.ENVAPOR_KEY }}   # PEM contents from CI secrets
 ```

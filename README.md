@@ -171,16 +171,16 @@ Envapor is **not** a replacement for HashiCorp Vault, AWS Secrets Manager, Azure
 
 ## CI/CD
 
-A first-party GitHub Action installs Envapor, imports the key, configures filters, and decrypts the repo:
+A first-party GitHub Action, bundled in this repo under `.github/actions/setup-envapor`, installs Envapor, imports the key, configures filters, and decrypts the repo:
 
 ```yaml
-- uses: automazeio/setup-envapor@v1
+- uses: automazeio/envapor/.github/actions/setup-envapor@v0.3.1
   with:
     key: ${{ secrets.ENVAPOR_KEY }}
 - run: go test ./...
 ```
 
-Store the PEM contents in your CI provider's encrypted secrets.
+Store the PEM contents in your CI provider's encrypted secrets. The action receives your key, so pin it to a release tag as above, or to a full commit SHA for the strongest guarantee.
 
 To guard against plaintext secrets slipping into Git without needing the key, add `envapor verify`. It inspects the committed (index) content of managed `.env` files and exits non-zero if any non-`PUBLIC` value is still plaintext:
 
